@@ -42,6 +42,7 @@ Copia `.env.example` a `.env.local` y completa:
    | 4 | `supabase/migrations/00004_triggers_inventario.sql` | Trigger de stock sobre movimientos de inventario e índices |
    | 5 | `supabase/migrations/00005_config_cuotas.sql` | Cuotas sociales/solidaridad y logo en `config` (baja de socios y constancia) |
    | 6 | `supabase/migrations/00006_permisos_roles.sql` | Permisos explícitos (`GRANT`) para `authenticated`, `service_role` y trigger de registro en `profiles` |
+   | 7 | `supabase/migrations/00007_fix_calcular_liquidacion.sql` | Corrige la referencia ambigua `total_bruto` en `calcular_liquidacion` |
 
    Con la CLI:
    ```bash

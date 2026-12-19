@@ -67,11 +67,15 @@ DECLARE
   v_importe_recibido DECIMAL(12,2);
   v_deuda_restante DECIMAL(12,2);
 BEGIN
-  SELECT total_bruto INTO v_total_bruto FROM cosechas WHERE id = p_cosecha_id;
+  SELECT c.total_bruto INTO v_total_bruto FROM cosechas c WHERE c.id = p_cosecha_id;
 
-  SELECT COALESCE(SUM(saldo_pendiente), 0) INTO v_deuda_anterior
-  FROM financiamientos
-  WHERE socio_id = p_socio_id AND estado IN ('pendiente', 'vencida');
+  IF v_total_bruto IS NULL THEN
+    RAISE EXCEPTION 'La cosecha % no existe', p_cosecha_id;
+  END IF;
+
+  SELECT COALESCE(SUM(f.saldo_pendiente), 0) INTO v_deuda_anterior
+  FROM financiamientos f
+  WHERE f.socio_id = p_socio_id AND f.estado IN ('pendiente', 'vencida');
 
   v_descuento_importe := v_total_bruto * p_descuento_porcentaje / 100;
   v_produccion_neta := v_total_bruto - v_descuento_importe;

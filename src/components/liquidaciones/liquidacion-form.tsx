@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Field, Input, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { createClient } from '@/lib/supabase/client'
+import { traducirErrorSupabase } from '@/lib/supabase/errors'
 import { registrarActividad } from '@/lib/auditoria'
 import { formatDate, formatGs, formatNumber } from '@/lib/utils'
 
@@ -74,7 +75,7 @@ export function LiquidacionForm({
     })
     setCalculando(false)
     if (error) {
-      toast.error(`No se pudo calcular: ${error.message}`)
+      toast.error(`No se pudo calcular: ${traducirErrorSupabase(error)}`)
       return
     }
     const row = Array.isArray(data) ? data[0] : data
@@ -108,7 +109,7 @@ export function LiquidacionForm({
     })
     setGuardando(false)
     if (error) {
-      toast.error(`No se pudo registrar la liquidación: ${error.message}`)
+      toast.error(`No se pudo registrar la liquidación: ${traducirErrorSupabase(error)}`)
       return
     }
     toast.success('Liquidación registrada y deuda amortizada')
