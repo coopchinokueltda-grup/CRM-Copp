@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { QrCode, LogIn, LogOut } from 'lucide-react'
+import QRCode from 'qrcode'
+import { QrCode, LogIn, LogOut, Download, Printer, RefreshCw, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select } from '@/components/ui/input'
@@ -16,20 +17,164 @@ function nowTime(): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
+function buildQrUrl(token: string): string {
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  return `${origin}/asistencia/qr?qr=${encodeURIComponent(token)}`
+}
+
 export function KioskQR({
   terminales,
   empleados,
+  initialToken,
 }: {
   terminales: { id: string; nombre: string; ubicacion: string | null; token: string }[]
   empleados: { id: string; codigo: string; nombre: string; turnos?: any }[]
+  initialToken?: string
 }) {
   const router = useRouter()
-  const [terminalId, setTerminalId] = useState(terminales[0]?.id ?? '')
+  const [terminalId, setTerminalId] = useState(() => {
+    if (initialToken) {
+      const match = terminales.find((t) => t.token === initialToken)
+      if (match) return match.id
+    }
+    return terminales[0]?.id ?? ''
+  })
   const [codigo, setCodigo] = useState('')
   const [busy, setBusy] = useState(false)
+  const [rotating, setRotating] = useState(false)
+  const [qrDataUrl, setQrDataUrl] = useState('')
+  const [qrError, setQrError] = useState('')
   const [resultado, setResultado] = useState<{ tipo: 'entrada' | 'salida'; mensaje: string; empleado: string; hora: string } | null>(null)
 
   const terminal = terminales.find((t) => t.id === terminalId)
+
+  // Mantener seleccionada una terminal válida si cambia la lista o llega ?qr=<token>
+  useEffect(() => {
+    if (initialToken) {
+      const match = terminales.find((t) => t.token === initialToken)
+      if (match && match.id !== terminalId) {
+        setTerminalId(match.id)
+        return
+      }
+    }
+    if (!terminalId || !terminales.some((t) => t.id === terminalId)) {
+      setTerminalId(terminales[0]?.id ?? '')
+    }
+  }, [terminales, terminalId, initialToken])
+
+  // Generar imagen QR escaneable en cliente para la terminal activa
+  useEffect(() => {
+    if (!terminal) {
+      setQrDataUrl('')
+      setQrError('')
+      return
+    }
+    let active = true
+    const qrUrl = buildQrUrl(terminal.token)
+    setQrError('')
+    QRCode.toDataURL(qrUrl, {
+      width: 512,
+      margin: 4,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#000000', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url)
+      })
+      .catch((err) => {
+        if (active) {
+          setQrDataUrl('')
+          setQrError(err?.message ?? 'No se pudo generar el código QR')
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [terminal?.id, terminal?.token])
+
+  async function descargarQr() {
+    if (!terminal) return
+    try {
+      const url = await QRCode.toDataURL(buildQrUrl(terminal.token), {
+        width: 1024,
+        margin: 4,
+        errorCorrectionLevel: 'H',
+        color: { dark: '#000000', light: '#FFFFFF' },
+      })
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `qr-${terminal.token}.png`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      toast.success(`Código QR de "${terminal.nombre}" descargado.`)
+    } catch {
+      toast.error('No se pudo generar la descarga del código QR.')
+    }
+  }
+
+  function imprimirQr() {
+    if (!terminal || !qrDataUrl) return
+    const win = window.open('', '_blank', 'width=600,height=720')
+    if (!win) {
+      toast.error('Permite las ventanas emergentes para imprimir el código QR.')
+      return
+    }
+    const esc = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    win.document.write(`<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>QR Terminal - ${esc(terminal.nombre)}</title>
+    <style>
+      body { font-family: system-ui, sans-serif; text-align: center; padding: 40px 24px; color: #111; }
+      h1 { font-size: 24px; margin: 0 0 6px; }
+      p { margin: 4px 0; color: #555; font-size: 14px; }
+      img { width: 320px; height: 320px; margin: 24px auto; display: block; border: 1px solid #ddd; border-radius: 12px; padding: 12px; }
+      .token { font-family: monospace; font-size: 13px; background: #f4f4f5; display: inline-block; padding: 6px 12px; border-radius: 6px; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>${esc(terminal.nombre)}</h1>
+    <p>${esc(terminal.ubicacion ?? 'Control de asistencia')}</p>
+    <img src="${qrDataUrl}" alt="Código QR de ${esc(terminal.nombre)}" />
+    <p>Escanea este código con tu teléfono para registrar entrada o salida.</p>
+    <div class="token">${esc(terminal.token)}</div>
+    <script>window.onload = () => { window.print(); }</script>
+  </body>
+</html>`)
+    win.document.close()
+  }
+
+  async function copiarEnlace() {
+    if (!terminal) return
+    try {
+      await navigator.clipboard.writeText(buildQrUrl(terminal.token))
+      toast.success('Enlace de la terminal copiado al portapapeles.')
+    } catch {
+      toast.error('No se pudo copiar el enlace.')
+    }
+  }
+
+  async function rotarToken() {
+    if (!terminal || rotating) return
+    setRotating(true)
+    const nuevoToken = `TRM-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
+    const supabase = createClient()
+    const { error } = await supabase
+      .from('qr_terminales')
+      .update({ token: nuevoToken })
+      .eq('id', terminal.id)
+    setRotating(false)
+    if (error) {
+      toast.error(`No se pudo rotar el token: ${error.message}`)
+      return
+    }
+    toast.success('Token rotado. Se generó un nuevo código QR.')
+    registrarActividad('Rotó token de terminal QR', 'qr_terminales', terminal.nombre)
+    router.refresh()
+  }
 
   async function registrar(e: React.FormEvent) {
     e.preventDefault()
@@ -177,16 +322,53 @@ export function KioskQR({
         <div className="flex flex-col justify-between gap-4 rounded-card border border-dashed border-line-strong bg-paper-sunken p-5">
           {terminal ? (
             <>
-              <div>
-                <p className="text-xs text-ink-muted">Token de la terminal</p>
-                <p className="num mt-1 break-all text-sm font-medium">{terminal.token}</p>
-                <p className="mt-2 text-xs text-ink-secondary">
-                  {terminal.ubicacion ?? 'Sin ubicación'} · validación del lado del servidor activa.
-                </p>
+              <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+                <div className="flex h-44 w-44 shrink-0 items-center justify-center rounded-card border border-line bg-white p-2">
+                  {qrDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={qrDataUrl}
+                      alt={`Código QR de la terminal ${terminal.nombre}`}
+                      className="h-full w-full object-contain"
+                    />
+                  ) : qrError ? (
+                    <p className="px-2 text-center text-xs text-danger">{qrError}</p>
+                  ) : (
+                    <p className="text-xs text-ink-muted">Generando QR…</p>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
+                  <div>
+                    <p className="text-xs text-ink-muted">Token de la terminal</p>
+                    <p className="num mt-0.5 break-all text-sm font-medium">{terminal.token}</p>
+                  </div>
+                  <p className="text-xs text-ink-secondary">
+                    {terminal.ubicacion ?? 'Sin ubicación'} · validación del lado del servidor activa.
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2 pt-1 sm:justify-start">
+                    <Button type="button" variant="outline" size="sm" onClick={descargarQr} disabled={!qrDataUrl}>
+                      <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      Descargar PNG
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={imprimirQr} disabled={!qrDataUrl}>
+                      <Printer className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      Imprimir
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={copiarEnlace}>
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      Copiar enlace
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={rotarToken} disabled={rotating}>
+                      <RefreshCw className={`h-3.5 w-3.5 ${rotating ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+                      {rotating ? 'Rotando…' : 'Rotar token'}
+                    </Button>
+                  </div>
+                </div>
               </div>
               <div className="flex items-center gap-2 text-xs text-ink-muted">
-                <QrCode className="h-4 w-4" strokeWidth={1.5} />
-                La terminal valida el token contra la base antes de marcar la asistencia.
+                <QrCode className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                Escanea el código para abrir esta terminal directamente, o ingresa el código de empleado.
               </div>
             </>
           ) : (

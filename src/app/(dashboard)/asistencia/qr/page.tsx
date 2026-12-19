@@ -7,7 +7,13 @@ import { KioskQR } from '@/components/rrhh/kiosk-qr'
 
 export const dynamic = 'force-dynamic'
 
-export default async function AsistenciaQRPage() {
+export default async function AsistenciaQRPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ qr?: string }>
+}) {
+  const params = await searchParams
+  const initialToken = typeof params.qr === 'string' ? params.qr.trim() : ''
   const supabase = await createClient()
   const [terminalesRes, empleadosRes] = await Promise.all([
     supabase.from('qr_terminales').select('*').order('creado_en', { ascending: false }),
@@ -37,7 +43,11 @@ export default async function AsistenciaQRPage() {
         }
       />
 
-      <KioskQR terminales={activas} empleados={empleadosRes.data ?? []} />
+      <KioskQR
+        terminales={activas}
+        empleados={empleadosRes.data ?? []}
+        initialToken={initialToken}
+      />
 
       <CrudManager
         table="qr_terminales"
