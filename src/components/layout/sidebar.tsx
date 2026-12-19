@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Users, FolderKanban, FileSignature, MapPin,
-  UserCog, CalendarCheck, Clock4, ClipboardList,
+  UserCog, CalendarCheck, QrCode, Clock4, ClipboardList,
   CreditCard, HandCoins, Scale, Wallet,
   Building2, BookOpen, ListTree, ShoppingCart, ReceiptText, Landmark,
   Package, Warehouse, Truck, PackageCheck, ArrowLeftRight,
@@ -36,6 +36,7 @@ const groups: NavGroup[] = [
     items: [
       { href: '/empleados', label: 'Empleados', icon: UserCog },
       { href: '/asistencia', label: 'Asistencia', icon: CalendarCheck },
+      { href: '/asistencia/qr', label: 'Terminal QR', icon: QrCode },
       { href: '/turnos', label: 'Turnos', icon: Clock4 },
       { href: '/permisos', label: 'Permisos', icon: ClipboardList },
     ],

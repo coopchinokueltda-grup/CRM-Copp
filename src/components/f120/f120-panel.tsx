@@ -152,7 +152,7 @@ export function F120Panel({
       ['Total compras del período', formatGs(result.total_compras)],
     ]
     generateReportPDF({
-      title: `Formulario 120 — IVA · ${periodo}`,
+      title: `Formulario 120: IVA · ${periodo}`,
       subtitle: `${contribuyente.razon_social} · RUC ${contribuyente.ruc}`,
       head: ['Concepto', 'Importe'],
       rows,

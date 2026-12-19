@@ -88,7 +88,7 @@ export async function POST(req: Request) {
   if (!proveedor) return ok({ error: 'El nombre del proveedor es obligatorio' }, 400)
   const monto = Number(body?.monto_total)
   if (!Number.isFinite(monto) || monto <= 0) {
-    return ok({ error: 'Ingresá el monto total del comprobante (mayor a cero).' }, 400)
+    return ok({ error: 'Ingresa el monto total del comprobante (mayor a cero).' }, 400)
   }
 
   const parsed = parseCdc(cdc)

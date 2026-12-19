@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/client'
+import { traducirErrorSupabase } from '@/lib/supabase/errors'
 import { toast } from 'sonner'
 
 export function DeleteButton({
@@ -26,7 +27,7 @@ export function DeleteButton({
     const supabase = createClient()
     const { error } = await supabase.from(table).delete().eq('id', id)
     if (error) {
-      toast.error(`No se pudo eliminar el ${label}: ${error.message}`)
+      toast.error(`No se pudo eliminar el ${label}: ${traducirErrorSupabase(error)}`)
       return
     }
     toast.success(`${label.charAt(0).toUpperCase() + label.slice(1)} eliminado`)

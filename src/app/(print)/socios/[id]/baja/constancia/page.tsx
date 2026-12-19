@@ -33,7 +33,7 @@ export default async function ConstanciaBajaPage({ params }: { params: Promise<{
 
       {!yaBaja && (
         <div className="mx-auto mt-4 w-full max-w-[210mm] rounded-control border border-warning/30 bg-warning-soft/70 px-4 py-3 text-[12px] text-ink print:hidden">
-          Borrador: el socio todavía figura como <strong>activo</strong>. Confirmá la baja desde la pantalla
+          Borrador: el socio todavía figura como <strong>activo</strong>. Confirma la baja desde la pantalla
           de liquidación para dejar constancia del trámite.
         </div>
       )}

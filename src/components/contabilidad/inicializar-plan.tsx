@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ListPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Select } from '@/components/ui/input'
 import { registrarActividad } from '@/lib/auditoria'
 
@@ -16,20 +17,18 @@ export function InicializarPlan({
   const router = useRouter()
   const [contribuyenteId, setContribuyenteId] = useState(contribuyentes[0]?.id ?? '')
   const [loading, setLoading] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+
+  function pedirConfirmacion() {
+    if (!contribuyenteId) {
+      toast.error('Selecciona un contribuyente')
+      return
+    }
+    setConfirmOpen(true)
+  }
 
   async function inicializar() {
-    if (!contribuyenteId) {
-      toast.error('Seleccioná un contribuyente')
-      return
-    }
     const nombre = contribuyentes.find((c) => c.id === contribuyenteId)?.razon_social ?? ''
-    if (
-      !window.confirm(
-        `¿Inicializar el plan de cuentas estándar para "${nombre}"? Se crearán las 27 cuentas base (Activo, Pasivo, Patrimonio, Ingresos y Egresos).`
-      )
-    ) {
-      return
-    }
     setLoading(true)
     try {
       const res = await fetch('/api/contabilidad/plan-cuentas', {
@@ -42,6 +41,7 @@ export function InicializarPlan({
         toast.error(json.error || 'No se pudo inicializar el plan de cuentas')
         return
       }
+      setConfirmOpen(false)
       toast.success(`Plan de cuentas creado (${json.creadas} cuentas)`)
       registrarActividad('Inicializó plan de cuentas estándar', 'cuentas', nombre)
       router.refresh()
@@ -53,6 +53,7 @@ export function InicializarPlan({
   }
 
   if (contribuyentes.length === 0) return null
+  const nombreSel = contribuyentes.find((c) => c.id === contribuyenteId)?.razon_social ?? ''
 
   return (
     <div className="card-base flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
@@ -66,10 +67,25 @@ export function InicializarPlan({
           ))}
         </Select>
       </label>
-      <Button onClick={inicializar} disabled={loading}>
+      <Button onClick={pedirConfirmacion} disabled={loading}>
         <ListPlus className="h-4 w-4" strokeWidth={1.5} />
         {loading ? 'Creando plan…' : 'Inicializar plan estándar'}
       </Button>
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Inicializar plan de cuentas"
+        description={
+          <>
+            Se crearán las 27 cuentas base (Activo, Pasivo, Patrimonio, Ingresos y Egresos) para{' '}
+            <strong>{nombreSel}</strong>.
+          </>
+        }
+        confirmLabel="Crear cuentas"
+        variant="primary"
+        loading={loading}
+        onConfirm={inicializar}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   )
 }

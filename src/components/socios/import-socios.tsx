@@ -4,7 +4,6 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Upload } from 'lucide-react'
 import { toast } from 'sonner'
-import * as XLSX from 'xlsx'
 import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/client'
 import { registrarActividad } from '@/lib/auditoria'
@@ -29,6 +28,7 @@ export function ImportSociosButton() {
   async function handleFile(file: File) {
     setBusy(true)
     try {
+      const XLSX = await import('xlsx')
       const buffer = await file.arrayBuffer()
       const wb = XLSX.read(buffer, { type: 'array' })
       const sheet = wb.Sheets[wb.SheetNames[0]]

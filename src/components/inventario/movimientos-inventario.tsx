@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, Plus, Trash2, X, ArrowDownToLine, ArrowUpFromLine } from 'lucide-react'
 import { toast } from 'sonner'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { createClient } from '@/lib/supabase/client'
+import { traducirErrorSupabase } from '@/lib/supabase/errors'
 import { registrarActividad } from '@/lib/auditoria'
 import { formatDateTime, formatGs, formatNumber, formatLabel } from '@/lib/utils'
 
@@ -43,6 +44,20 @@ export function MovimientosInventario({
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !saving) setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open, saving])
   const [form, setForm] = useState({
     producto_id: '',
     almacen_id: almacenes[0]?.id ?? '',
@@ -130,7 +145,7 @@ export function MovimientosInventario({
     })
     setSaving(false)
     if (error) {
-      toast.error(`No se pudo registrar el movimiento: ${error.message}`)
+      toast.error(`No se pudo registrar el movimiento: ${traducirErrorSupabase(error)}`)
       return
     }
     toast.success('Movimiento registrado y stock actualizado')
@@ -150,7 +165,7 @@ export function MovimientosInventario({
     setBusyId(null)
     setDeletingId(null)
     if (error) {
-      toast.error(`No se pudo eliminar: ${error.message}`)
+      toast.error(`No se pudo eliminar: ${traducirErrorSupabase(error)}`)
       return
     }
     toast.success('Movimiento eliminado y stock revertido')

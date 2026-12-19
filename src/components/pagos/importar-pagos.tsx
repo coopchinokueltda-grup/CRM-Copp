@@ -3,7 +3,6 @@
 import { useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-react'
 import { toast } from 'sonner'
-import * as XLSX from 'xlsx'
 import { Button } from '@/components/ui/button'
 import { formatGs, todayISO } from '@/lib/utils'
 
@@ -53,7 +52,8 @@ export function ImportarPagos() {
   const [wrongFormat, setWrongFormat] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  function descargarPlantilla() {
+  async function descargarPlantilla() {
+    const XLSX = await import('xlsx')
     const wb = XLSX.utils.book_new()
     const data = [
       ['nro_socio', 'tipo_pago', 'monto', 'periodo', 'fecha_pago'],
@@ -78,6 +78,7 @@ export function ImportarPagos() {
     setPagos([])
     setWrongFormat(false)
     try {
+      const XLSX = await import('xlsx')
       const buf = await file.arrayBuffer()
       const wb = XLSX.read(buf, { type: 'array', codepage: 65001 })
       const ws = wb.Sheets[wb.SheetNames[0]]
@@ -102,7 +103,7 @@ export function ImportarPagos() {
       if (!headerMap.nro_socio || !headerMap.monto) {
         setWrongFormat(true)
         const extra = isNoHeaders
-          ? ' El archivo no tiene fila de encabezados: asegurate de que la primera fila tenga los nombres de las columnas.'
+          ? ' El archivo no tiene fila de encabezados: asegúrate de que la primera fila tenga los nombres de las columnas.'
           : ''
         toast.error(
           `No se encontraron las columnas requeridas (nro_socio, monto). Columnas detectadas: ${headers.join(', ')}.${extra}`
@@ -247,7 +248,7 @@ export function ImportarPagos() {
           <div className="text-[13px] text-ink">
             <p className="font-medium">Formato incorrecto</p>
             <p className="mt-1 text-ink-secondary">
-              El archivo seleccionado no tiene las columnas esperadas. Hacé clic en «Descargar plantilla»
+              El archivo seleccionado no tiene las columnas esperadas. Haz clic en «Descargar plantilla»
               para obtener un ejemplo con el formato correcto.
             </p>
           </div>
@@ -280,10 +281,10 @@ export function ImportarPagos() {
             </span>
             <div>
               <p className="text-sm font-medium text-ink">
-                {loading ? 'Procesando archivo…' : 'Seleccioná el archivo Excel o CSV'}
+                {loading ? 'Procesando archivo…' : 'Selecciona el archivo Excel o CSV'}
               </p>
               <p className="mt-1 text-[12px] text-ink-muted">
-                Arrastrá el archivo aquí o hacé clic para examinar
+                Arrastra el archivo aquí o haz clic para examinar
               </p>
             </div>
             <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={loading}>

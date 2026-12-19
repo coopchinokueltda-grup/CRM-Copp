@@ -42,9 +42,9 @@ export default async function OcrPage() {
       </section>
 
       {!process.env.GEMINI_API_KEY && (
-        <div className="card-base border-warning/40 bg-warning/5 px-4 py-3 text-sm text-ink-secondary">
-          <strong className="text-ink">Falta GEMINI_API_KEY.</strong> Configura la variable de entorno para habilitar
-          el escaneo con IA. La revisión y guardado manual siguen disponibles cuando el OCR responda.
+        <div className="card-base border-warning/40 bg-warning-soft/60 px-4 py-3 text-sm text-ink-secondary">
+          <strong className="text-ink">Falta GEMINI_API_KEY.</strong> Configura esta variable de entorno para habilitar
+          el escaneo automático. Mientras tanto puedes cargar compras y ventas manualmente desde sus módulos.
         </div>
       )}
 

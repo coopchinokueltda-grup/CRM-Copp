@@ -16,7 +16,7 @@ export default async function BajaSocioPage({ params }: { params: Promise<{ id: 
     <div className="flex flex-col gap-6 animate-fade-rise">
       <PageHeader
         title="Liquidación por renuncia"
-        subtitle="Cumplimiento Ley N° 438/94 y normativas INCOOP / DNIT. Revisá el cálculo antes de confirmar la baja."
+        subtitle="Cumplimiento Ley N° 438/94 y normativas INCOOP / DNIT. Revisa el cálculo antes de confirmar la baja."
       />
       <BajaSocioPanel data={data} />
     </div>

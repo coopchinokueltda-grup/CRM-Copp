@@ -91,7 +91,7 @@ export default async function F120Page({
         </label>
         <button
           type="submit"
-          className="h-9 rounded-control bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-accent-strong"
+          className="h-9 rounded-control bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
         >
           Calcular período
         </button>

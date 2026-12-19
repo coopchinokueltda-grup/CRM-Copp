@@ -1,13 +1,15 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Bell, ChevronLeft, ChevronRight, Plus, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input, Select, Textarea } from '@/components/ui/input'
 import { createClient } from '@/lib/supabase/client'
+import { traducirErrorSupabase } from '@/lib/supabase/errors'
 import { registrarActividad } from '@/lib/auditoria'
-import { cn, formatDate, todayISO } from '@/lib/utils'
+import { cn, formatDate, MONTHS_ES, todayISO } from '@/lib/utils'
 
 export interface CalendarioEvento {
   id: string
@@ -20,20 +22,7 @@ export interface CalendarioEvento {
   contribuyentes?: { razon_social?: string } | null
 }
 
-const MONTHS = [
-  'Enero',
-  'Febrero',
-  'Marzo',
-  'Abril',
-  'Mayo',
-  'Junio',
-  'Julio',
-  'Agosto',
-  'Septiembre',
-  'Octubre',
-  'Noviembre',
-  'Diciembre',
-]
+const MONTHS = MONTHS_ES
 const DAYS = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa']
 
 const TIPOS = [
@@ -66,6 +55,22 @@ export function CalendarioPanel({
   const [selectedDate, setSelectedDate] = useState<string>(todayISO())
   const [modalOpen, setModalOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<CalendarioEvento | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  useEffect(() => {
+    if (!modalOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !saving) setModalOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [modalOpen, saving])
   const [form, setForm] = useState({
     contribuyente_id: contribuyentes[0]?.id ?? '',
     titulo: '',
@@ -139,15 +144,15 @@ export function CalendarioPanel({
   async function guardar(e: React.FormEvent) {
     e.preventDefault()
     if (!form.contribuyente_id) {
-      toast.error('Seleccioná un contribuyente')
+      toast.error('Selecciona un contribuyente')
       return
     }
     if (!form.titulo.trim()) {
-      toast.error('Ingresá un título para el evento')
+      toast.error('Ingresa un título para el evento')
       return
     }
     if (!form.fecha) {
-      toast.error('Seleccioná una fecha')
+      toast.error('Selecciona una fecha')
       return
     }
     setSaving(true)
@@ -166,7 +171,7 @@ export function CalendarioPanel({
       .single()
     setSaving(false)
     if (error) {
-      toast.error(`No se pudo guardar el evento: ${error.message}`)
+      toast.error(`No se pudo guardar el evento: ${traducirErrorSupabase(error)}`)
       return
     }
     setEventos((prev) => [...prev, data as CalendarioEvento])
@@ -176,17 +181,25 @@ export function CalendarioPanel({
     registrarActividad('Registró evento de calendario', 'calendario_eventos', `${form.titulo} · ${form.fecha}`)
   }
 
-  async function eliminar(ev: CalendarioEvento) {
-    if (!window.confirm(`¿Eliminar el evento "${ev.titulo}"?`)) return
+  function eliminar(ev: CalendarioEvento) {
+    setPendingDelete(ev)
+  }
+
+  async function confirmarEliminar() {
+    if (!pendingDelete) return
+    setDeleting(true)
     const supabase = createClient()
-    const { error } = await supabase.from('calendario_eventos').delete().eq('id', ev.id)
+    const { error } = await supabase.from('calendario_eventos').delete().eq('id', pendingDelete.id)
+    setDeleting(false)
     if (error) {
-      toast.error(`No se pudo eliminar: ${error.message}`)
+      toast.error(`No se pudo eliminar: ${traducirErrorSupabase(error)}`)
       return
     }
-    setEventos((prev) => prev.filter((e) => e.id !== ev.id))
+    const deleted = pendingDelete
+    setPendingDelete(null)
+    setEventos((prev) => prev.filter((e) => e.id !== deleted.id))
     toast.success('Evento eliminado')
-    registrarActividad('Eliminó evento de calendario', 'calendario_eventos', ev.titulo)
+    registrarActividad('Eliminó evento de calendario', 'calendario_eventos', deleted.titulo)
   }
 
   const tipoColor: Record<string, string> = {
@@ -470,6 +483,21 @@ export function CalendarioPanel({
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Eliminar evento"
+        description={
+          <>
+            ¿Eliminar el evento <strong>{pendingDelete?.titulo}</strong>? Esta acción no se puede deshacer.
+          </>
+        }
+        confirmLabel="Eliminar evento"
+        variant="danger"
+        loading={deleting}
+        onConfirm={confirmarEliminar}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   )
 }

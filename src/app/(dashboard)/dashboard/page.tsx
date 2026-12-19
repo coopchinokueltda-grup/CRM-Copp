@@ -35,16 +35,18 @@ export default async function DashboardPage() {
     supabase.from('financiamientos').select('saldo_pendiente').in('estado', ['pendiente', 'vencida']),
     supabase.from('empleados').select('*', { count: 'exact', head: true }).eq('estado', 'Activo'),
     supabase.from('asistencia').select('*', { count: 'exact', head: true }).eq('fecha', todayISO()).in('estado', ['Presente', 'Tardanza']),
-    supabase.from('productos').select('id, stock_actual, stock_minimo'),
+    supabase.from('productos').select('id, nombre, stock_actual, stock_minimo, unidad').order('stock_actual', { ascending: true }),
     supabase.from('pagos').select('monto, fecha_pago').gte('fecha_pago', `${year}-01-01`).lte('fecha_pago', `${year}-12-31`),
     supabase.from('actividad').select('*').order('creado_en', { ascending: false }).limit(6),
   ])
 
   const ingresosMes = (pagosMes.data ?? []).reduce((s, p) => s + Number(p.monto), 0)
   const deudaPendiente = (financiamientos.data ?? []).reduce((s, f) => s + Number(f.saldo_pendiente), 0)
-  const lowStockCount = (stockBajo.data ?? []).filter(
+  const stockBajoTodos = (stockBajo.data ?? []).filter(
     (p: any) => Number(p.stock_minimo) > 0 && Number(p.stock_actual) <= Number(p.stock_minimo)
-  ).length
+  )
+  const lowStockCount = stockBajoTodos.length
+  const stockBajoList = stockBajoTodos.slice(0, 5)
 
   const mensual = Array.from({ length: 12 }, (_, i) => ({
     mes: MONTHS_ES[i].slice(0, 3),
@@ -54,14 +56,6 @@ export default async function DashboardPage() {
     const m = new Date(p.fecha_pago + 'T00:00:00').getMonth()
     if (!isNaN(m)) mensual[m].monto += Number(p.monto)
   })
-
-  // Productos con stock bajo real
-  const { data: productos } = await supabase
-    .from('productos')
-    .select('id, nombre, stock_actual, stock_minimo, unidad')
-    .order('stock_actual', { ascending: true })
-    .limit(50)
-  const stockBajoList = (productos ?? []).filter((p) => Number(p.stock_actual) <= Number(p.stock_minimo)).slice(0, 5)
 
   // Deudas por socio
   const { data: deudas } = await supabase
@@ -112,7 +106,11 @@ export default async function DashboardPage() {
         <StatCard
           label="Personal presente"
           value={`${presentes.count ?? 0} / ${empleados.count ?? 0}`}
-          detail={`${lowStockCount} productos con stock bajo`}
+          detail={
+            empleados.count
+              ? `${Math.round(((presentes.count ?? 0) / empleados.count) * 100)}% del plantel activo hoy`
+              : 'Sin empleados activos'
+          }
         />
       </section>
 
@@ -210,7 +208,7 @@ export default async function DashboardPage() {
 
         <Card>
           <CardHeader className="flex items-center justify-between">
-            <CardTitle>Stock bajo mínimo</CardTitle>
+            <CardTitle>Stock bajo mínimo ({lowStockCount})</CardTitle>
             <Link href="/productos" className="text-[13px] font-medium text-accent hover:underline">
               Productos
             </Link>

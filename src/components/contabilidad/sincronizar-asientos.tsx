@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Select } from '@/components/ui/input'
 import { registrarActividad } from '@/lib/auditoria'
 
@@ -18,22 +19,21 @@ export function SincronizarAsientos({
   const router = useRouter()
   const [contribuyenteId, setContribuyenteId] = useState(initialContribuyente || contribuyentes[0]?.id || '')
   const [loading, setLoading] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   if (contribuyentes.length === 0) return null
+  const nombreSel = contribuyentes.find((c) => c.id === contribuyenteId)?.razon_social ?? ''
+
+  function pedirConfirmacion() {
+    if (!contribuyenteId) {
+      toast.error('Selecciona un contribuyente')
+      return
+    }
+    setConfirmOpen(true)
+  }
 
   async function sincronizar() {
-    if (!contribuyenteId) {
-      toast.error('Seleccioná un contribuyente')
-      return
-    }
-    const nombre = contribuyentes.find((c) => c.id === contribuyenteId)?.razon_social ?? ''
-    if (
-      !window.confirm(
-        `¿Generar los asientos automáticos de las compras y ventas sin asiento de "${nombre}"? Se usarán las cuentas estándar del plan (Caja, IVA Crédito/Débito, Compras/Ventas).`
-      )
-    ) {
-      return
-    }
+    const nombre = nombreSel
     setLoading(true)
     try {
       const res = await fetch('/api/contabilidad/asientos/sincronizar', {
@@ -46,6 +46,7 @@ export function SincronizarAsientos({
         toast.error(json.error || 'No se pudieron sincronizar los asientos')
         return
       }
+      setConfirmOpen(false)
       const creados = Number(json.creados ?? 0)
       const ya = Number(json.yaExistian ?? 0)
       const omitidos = Number(json.omitidos ?? 0)
@@ -85,10 +86,25 @@ export function SincronizarAsientos({
           ))}
         </Select>
       </label>
-      <Button variant="outline" onClick={sincronizar} disabled={loading}>
+      <Button variant="outline" onClick={pedirConfirmacion} disabled={loading}>
         <RefreshCw className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} strokeWidth={1.5} />
         {loading ? 'Sincronizando…' : 'Generar asientos faltantes'}
       </Button>
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Generar asientos automáticos"
+        description={
+          <>
+            Se generarán los asientos de las compras y ventas sin asiento de{' '}
+            <strong>{nombreSel}</strong> usando las cuentas estándar del plan (Caja, IVA Crédito/Débito, Compras/Ventas).
+          </>
+        }
+        confirmLabel="Generar asientos"
+        variant="primary"
+        loading={loading}
+        onConfirm={sincronizar}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   )
 }

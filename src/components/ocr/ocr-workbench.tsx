@@ -275,13 +275,22 @@ export function OcrWorkbench({
           />
 
           <div
+            role="button"
+            tabIndex={0}
+            aria-label="Seleccionar o arrastrar un comprobante en JPG, PNG o PDF"
             onClick={() => fileRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                fileRef.current?.click()
+              }
+            }}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault()
               onPickFile(e.dataTransfer.files?.[0] ?? null)
             }}
-            className="flex cursor-pointer flex-col items-center justify-center rounded-card border border-dashed border-line-strong bg-paper-sunken px-4 py-8 text-center transition-colors hover:border-accent/50"
+            className="flex cursor-pointer flex-col items-center justify-center rounded-card border border-dashed border-line-strong bg-paper-sunken px-4 py-8 text-center transition-colors hover:border-accent/50 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
             {previewUrl ? (
               // eslint-disable-next-line @next/next/no-img-element

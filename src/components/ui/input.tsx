@@ -51,14 +51,46 @@ export function Field({
   hint?: string
   className?: string
 }) {
+  const autoId = React.useId()
+  const singleChild = React.isValidElement<{ id?: string; 'aria-describedby'?: string }>(children)
+    ? children
+    : null
+  const isNativeControl =
+    singleChild &&
+    (singleChild.type === Input ||
+      singleChild.type === Select ||
+      singleChild.type === Textarea ||
+      singleChild.type === 'input' ||
+      singleChild.type === 'select' ||
+      singleChild.type === 'textarea')
+  const controlId = isNativeControl ? singleChild.props.id ?? autoId : undefined
+  const hintId = hint && controlId ? `${controlId}-hint` : undefined
+  const enhancedChild =
+    isNativeControl && singleChild
+      ? React.cloneElement(singleChild, {
+          id: controlId,
+          ...(hintId
+            ? {
+                'aria-describedby': [singleChild.props['aria-describedby'], hintId]
+                  .filter(Boolean)
+                  .join(' '),
+              }
+            : {}),
+        })
+      : children
+
   return (
     <div className={className}>
-      <Label>
+      <Label htmlFor={controlId}>
         {label}
-        {required && <span className="ml-0.5 text-danger">*</span>}
+        {required && <span className="ml-0.5 text-danger" aria-hidden="true">*</span>}
       </Label>
-      {children}
-      {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
+      {enhancedChild}
+      {hint && (
+        <p id={hintId} className="mt-1 text-xs text-ink-muted">
+          {hint}
+        </p>
+      )}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Search, HandCoins, Trash2, X } from 'lucide-react'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { createClient } from '@/lib/supabase/client'
+import { traducirErrorSupabase } from '@/lib/supabase/errors'
 import { registrarActividad } from '@/lib/auditoria'
 import { formatDate, formatGs, formatLabel, todayISO } from '@/lib/utils'
 
@@ -26,6 +27,20 @@ export function FinanciamientoTable({ financiamientos }: { financiamientos: any[
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!abono) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !saving) setAbono(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [abono, saving])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -81,7 +96,7 @@ export function FinanciamientoTable({ financiamientos }: { financiamientos: any[
     setBusyId(null)
     setDeletingId(null)
     if (error) {
-      toast.error(`No se pudo eliminar: ${error.message}`)
+      toast.error(`No se pudo eliminar: ${traducirErrorSupabase(error)}`)
       return
     }
     toast.success('Financiamiento eliminado')

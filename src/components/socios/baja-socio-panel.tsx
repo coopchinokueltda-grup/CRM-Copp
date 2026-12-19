@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, FileText, UserMinus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { createClient } from '@/lib/supabase/client'
+import { traducirErrorSupabase } from '@/lib/supabase/errors'
 import { registrarActividad } from '@/lib/auditoria'
 import { formatDate, formatGs } from '@/lib/utils'
 import type { LiquidacionBaja } from '@/lib/socio-baja'
@@ -15,16 +17,10 @@ export function BajaSocioPanel({ data }: { data: LiquidacionBaja }) {
   const router = useRouter()
   const { socio, stats } = data
   const [processing, setProcessing] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const yaBaja = socio.estado_socio !== 'activo' || !socio.activo
 
   async function confirmarBaja() {
-    if (
-      !window.confirm(
-        `¿Confirmás la baja de ${socio.nombre_completo}? El socio pasará a estado RENUNCIADO y se inhabilitará su padrón. El saldo estimado a liquidar es ${formatGs(stats.montoALiquidar)}.`
-      )
-    ) {
-      return
-    }
     setProcessing(true)
     const supabase = createClient()
     const { error } = await supabase
@@ -37,9 +33,10 @@ export function BajaSocioPanel({ data }: { data: LiquidacionBaja }) {
       .eq('id', socio.id)
     setProcessing(false)
     if (error) {
-      toast.error(`No se pudo procesar la baja: ${error.message}`)
+      toast.error(`No se pudo procesar la baja: ${traducirErrorSupabase(error)}`)
       return
     }
+    setConfirmOpen(false)
     toast.success('Baja procesada. Generando constancia de liquidación…')
     await registrarActividad(
       'Procesó baja de socio',
@@ -91,11 +88,11 @@ export function BajaSocioPanel({ data }: { data: LiquidacionBaja }) {
                 </td>
               </tr>
               <tr>
-                <td>Capital social integrado — ejercicios anteriores</td>
+                <td>Capital social integrado (ejercicios anteriores)</td>
                 <td className="num text-right">{formatGs(stats.capitalAnterior)}</td>
               </tr>
               <tr>
-                <td>Capital social integrado — ejercicio actual</td>
+                <td>Capital social integrado (ejercicio actual)</td>
                 <td className="num text-right">{formatGs(stats.capitalActual)}</td>
               </tr>
               <tr className="font-medium">
@@ -146,7 +143,7 @@ export function BajaSocioPanel({ data }: { data: LiquidacionBaja }) {
                 </p>
               </div>
             </div>
-            <Button variant="danger" onClick={confirmarBaja} disabled={processing || yaBaja}>
+            <Button variant="danger" onClick={() => setConfirmOpen(true)} disabled={processing || yaBaja}>
               <UserMinus className="h-4 w-4" strokeWidth={1.5} />
               {processing ? 'Procesando…' : 'Confirmar baja y generar liquidación'}
             </Button>
@@ -165,6 +162,23 @@ export function BajaSocioPanel({ data }: { data: LiquidacionBaja }) {
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Confirmar baja de socio"
+        description={
+          <>
+            ¿Confirmas la baja de <strong>{socio.nombre_completo}</strong>? El socio pasará a estado{' '}
+            <strong>renunciado</strong> y se inhabilitará en el padrón. Saldo estimado a liquidar:{' '}
+            <strong className="num">{formatGs(stats.montoALiquidar)}</strong>.
+          </>
+        }
+        confirmLabel="Sí, procesar baja"
+        variant="danger"
+        loading={processing}
+        onConfirm={confirmarBaja}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   )
 }

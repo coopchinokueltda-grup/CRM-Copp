@@ -1,15 +1,16 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Plus, Pencil, Trash2, Search, X } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, X, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { formatGs, formatNumber, formatDate, formatLabel, cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
+import { traducirErrorSupabase } from '@/lib/supabase/errors'
 import { registrarActividad } from '@/lib/auditoria'
 import type {
   ColumnDef,
@@ -106,6 +107,20 @@ export function CrudManager({
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
 
+  useEffect(() => {
+    if (!open) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !saving) setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open, saving])
+
   const filtered = useMemo(() => {
     let list = rows
     if (query.trim() && searchKeys?.length) {
@@ -185,7 +200,7 @@ export function CrudManager({
     setSaving(false)
 
     if (error) {
-      toast.error(`No se pudo guardar: ${error.message}`)
+      toast.error(`No se pudo guardar: ${traducirErrorSupabase(error)}`)
       return
     }
 
@@ -205,7 +220,7 @@ export function CrudManager({
     setBusyId(null)
     setDeletingId(null)
     if (error) {
-      toast.error(`No se pudo eliminar: ${error.message}`)
+      toast.error(`No se pudo eliminar: ${traducirErrorSupabase(error)}`)
       return
     }
     toast.success(`${singular} eliminado`)
@@ -270,6 +285,7 @@ export function CrudManager({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Buscar…"
+                  aria-label={`Buscar en ${title.toLowerCase()}`}
                   className="field-input h-9 pl-8"
                 />
               </div>
@@ -300,6 +316,7 @@ export function CrudManager({
                   {columns.map((col) => (
                     <th
                       key={col.key}
+                      scope="col"
                       className={col.align === 'right' ? 'text-right' : undefined}
                       aria-sort={
                         sort?.key === col.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
@@ -317,10 +334,19 @@ export function CrudManager({
                         }
                       >
                         {col.label}
+                        {sort?.key === col.key ? (
+                          sort.dir === 'asc' ? (
+                            <ArrowUp className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} aria-hidden="true" />
+                          ) : (
+                            <ArrowDown className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} aria-hidden="true" />
+                          )
+                        ) : (
+                          <ArrowUpDown className="h-3 w-3 opacity-45" strokeWidth={1.5} aria-hidden="true" />
+                        )}
                       </button>
                     </th>
                   ))}
-                  <th className="w-28 text-right">Acciones</th>
+                  <th scope="col" className="w-28 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>

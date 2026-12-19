@@ -3,9 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, FileSpreadsheet, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
-import * as XLSX from 'xlsx'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/input'
 import { formatGs } from '@/lib/utils'
@@ -24,8 +21,8 @@ interface EjercicioOpt {
 }
 
 const REPORTES: { id: string; label: string; descripcion: string }[] = [
-  { id: 'res-173-04', label: 'Balance General — Res. 173/04', descripcion: 'Activo, pasivo y patrimonio con saldos naturales.' },
-  { id: 'res-49-14', label: 'Estado de Resultados — Res. 49/14', descripcion: 'Ingresos, egresos y resultado del ejercicio.' },
+  { id: 'res-173-04', label: 'Balance General (Res. 173/04)', descripcion: 'Activo, pasivo y patrimonio con saldos naturales.' },
+  { id: 'res-49-14', label: 'Estado de Resultados (Res. 49/14)', descripcion: 'Ingresos, egresos y resultado del ejercicio.' },
   { id: 'sumas-saldos', label: 'Balance de Sumas y Saldos', descripcion: 'Movimientos debe/haber y saldo por cuenta.' },
   { id: 'comparativo', label: 'Balance Comparativo', descripcion: 'Compara el ejercicio actual contra el anterior.' },
   { id: 'historial-5', label: 'Balance Histórico 5 Años', descripcion: 'Resumen de los últimos cinco ejercicios.' },
@@ -77,7 +74,7 @@ export function BalancesPanel({
   const cargar = useCallback(async () => {
     if (!contribuyenteId) {
       setData(null)
-      setError('Seleccione un contribuyente.')
+      setError('Selecciona un contribuyente.')
       return
     }
     setLoading(true)
@@ -109,8 +106,12 @@ export function BalancesPanel({
   const contribuyente = contribuyentes.find((c) => c.id === contribuyenteId)
   const ejercicio = ejercicios.find((e) => e.id === ejercicioId)
 
-  function exportarPDF() {
+  async function exportarPDF() {
     if (!data) return
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable'),
+    ])
     const doc = new jsPDF()
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(13)
@@ -135,8 +136,9 @@ export function BalancesPanel({
     doc.save(`${safeFileName(data.title)}.pdf`)
   }
 
-  function exportarExcel() {
+  async function exportarExcel() {
     if (!data) return
+    const XLSX = await import('xlsx')
     const sheet = XLSX.utils.aoa_to_sheet([
       [data.title],
       [contribuyente ? `${contribuyente.razon_social} · RUC ${contribuyente.ruc}` : ''],

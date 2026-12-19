@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   BookOpen,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Field, Input, Select } from '@/components/ui/input'
 import { parseCdc } from '@/lib/fiscal'
 import { registrarActividad } from '@/lib/auditoria'
@@ -129,18 +130,29 @@ function ModalShell({
   footer?: React.ReactNode
   wide?: boolean
 }) {
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/30 px-4 py-10"
       role="dialog"
       aria-modal="true"
+      aria-label={title}
     >
       <div className={cn('card-base my-auto w-full shadow-xl', wide ? 'max-w-2xl' : 'max-w-lg')}>
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-          <div>
-            {eyebrow && <p className="text-[11px] font-medium text-accent">{eyebrow}</p>}
-            <h2 className="text-base font-semibold text-ink">{title}</h2>
-          </div>
+          <h2 className="text-base font-semibold text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -241,6 +253,7 @@ export function FiscalPanel({
   const [exportTipo, setExportTipo] = useState<'ventas' | 'compras'>('ventas')
   const [exportMonth, setExportMonth] = useState('')
   const [generating, setGenerating] = useState(false)
+  const [sinMovimientoMsg, setSinMovimientoMsg] = useState<string | null>(null)
 
   // Importación Tesakã / CDCs
   const [importDoc, setImportDoc] = useState<'tesaka' | 'cdc' | null>(null)
@@ -277,7 +290,7 @@ export function FiscalPanel({
 
   function abrirAccion(accion: Accion) {
     if (!contribuyenteId) {
-      toast.error('Seleccioná un contribuyente para continuar')
+      toast.error('Selecciona un contribuyente para continuar')
       return
     }
     if (accion.tipo === 'Exportar') {
@@ -302,7 +315,7 @@ export function FiscalPanel({
   async function descargarLibro(force = false) {
     if (!exportDoc) return
     if (!contribuyenteId) {
-      toast.error('Seleccioná un contribuyente')
+      toast.error('Selecciona un contribuyente')
       return
     }
     setGenerating(true)
@@ -327,10 +340,9 @@ export function FiscalPanel({
         }
         if (json.sin_movimiento) {
           if (force) return
-          const confirmar = window.confirm(
-            `${json.mensaje}\n\n¿Desea generar el archivo .txt "SIN MOVIMIENTO" como exige la SET/DNIT para períodos sin operaciones?`
+          setSinMovimientoMsg(
+            `${json.mensaje} ¿Quieres generar el archivo .txt "SIN MOVIMIENTO" que exige la SET/DNIT para períodos sin operaciones?`
           )
-          if (confirmar) await descargarLibro(true)
           return
         }
         return
@@ -366,7 +378,7 @@ export function FiscalPanel({
     e.target.value = ''
     if (!file || !importDoc) return
     if (!contribuyenteId) {
-      toast.error('Seleccioná un contribuyente')
+      toast.error('Selecciona un contribuyente')
       return
     }
     setImporting(true)
@@ -442,20 +454,20 @@ export function FiscalPanel({
 
   async function registrarCdcManual() {
     if (cdcInput.length !== 44) {
-      toast.error('Ingrese un código CDC de 44 dígitos válido.')
+      toast.error('Ingresa un código CDC de 44 dígitos válido.')
       return
     }
     if (!contribuyenteId) {
-      toast.error('Seleccioná un contribuyente')
+      toast.error('Selecciona un contribuyente')
       return
     }
     if (!cdcProveedorName.trim()) {
-      toast.error('Ingresá el nombre del proveedor')
+      toast.error('Ingresa el nombre del proveedor')
       return
     }
     const monto = Number(cdcMontoTotal)
     if (!Number.isFinite(monto) || monto <= 0) {
-      toast.error('Ingresá el monto total del comprobante')
+      toast.error('Ingresa el monto total del comprobante')
       return
     }
 
@@ -702,7 +714,7 @@ export function FiscalPanel({
                       maxLength={44}
                       value={cdcInput}
                       onChange={(e) => setCdcInput(e.target.value.replace(/\D/g, '').slice(0, 44))}
-                      placeholder="Ingrese los 44 dígitos del CDC…"
+                      placeholder="Ingresa los 44 dígitos del CDC…"
                       className="font-mono"
                     />
                   </Field>
@@ -750,7 +762,7 @@ export function FiscalPanel({
                           <Input
                             value={cdcProveedorName}
                             onChange={(e) => setCdcProveedorName(e.target.value)}
-                            placeholder="Copiá el nombre desde e-Kuatía…"
+                            placeholder="Copia el nombre desde e-Kuatía…"
                           />
                         </Field>
                         <Field label="Monto total (Gs.)" required>
@@ -843,6 +855,20 @@ export function FiscalPanel({
           </div>
         </ModalShell>
       )}
+
+      <ConfirmDialog
+        open={Boolean(sinMovimientoMsg)}
+        title="Período sin movimientos"
+        description={sinMovimientoMsg}
+        confirmLabel="Generar SIN MOVIMIENTO"
+        variant="primary"
+        loading={generating}
+        onConfirm={async () => {
+          setSinMovimientoMsg(null)
+          await descargarLibro(true)
+        }}
+        onCancel={() => setSinMovimientoMsg(null)}
+      />
     </div>
   )
 }

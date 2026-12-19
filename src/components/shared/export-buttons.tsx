@@ -1,9 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import { FileDown, FileSpreadsheet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { generateReportPDF } from '@/lib/utils/pdf'
-import * as XLSX from 'xlsx'
 
 export function ExportButtons({
   fileName,
@@ -18,31 +17,45 @@ export function ExportButtons({
   head: string[]
   rows: (string | number | null | undefined)[][]
 }) {
-  function exportPDF() {
-    generateReportPDF({
-      title,
-      subtitle,
-      head,
-      rows: rows.map((r) => r.map((c) => (c === null || c === undefined ? '' : c))),
-      fileName: `${fileName}.pdf`,
-    })
+  const [busy, setBusy] = useState<'pdf' | 'excel' | null>(null)
+
+  async function exportPDF() {
+    setBusy('pdf')
+    try {
+      const { generateReportPDF } = await import('@/lib/utils/pdf')
+      generateReportPDF({
+        title,
+        subtitle,
+        head,
+        rows: rows.map((r) => r.map((c) => (c === null || c === undefined ? '' : c))),
+        fileName: `${fileName}.pdf`,
+      })
+    } finally {
+      setBusy(null)
+    }
   }
 
-  function exportExcel() {
-    const data = rows.map((r) => r.map((c) => (c === null || c === undefined ? '' : c)))
-    const ws = XLSX.utils.aoa_to_sheet([head, ...data])
-    const wb = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(wb, ws, 'Reporte')
-    XLSX.writeFile(wb, `${fileName}.xlsx`)
+  async function exportExcel() {
+    setBusy('excel')
+    try {
+      const XLSX = await import('xlsx')
+      const data = rows.map((r) => r.map((c) => (c === null || c === undefined ? '' : c)))
+      const ws = XLSX.utils.aoa_to_sheet([head, ...data])
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Reporte')
+      XLSX.writeFile(wb, `${fileName}.xlsx`)
+    } finally {
+      setBusy(null)
+    }
   }
 
   return (
     <div className="flex items-center gap-2">
-      <Button variant="outline" size="sm" onClick={exportPDF}>
-        <FileDown className="h-4 w-4" strokeWidth={1.5} /> PDF
+      <Button variant="outline" size="sm" onClick={exportPDF} disabled={busy !== null}>
+        <FileDown className="h-4 w-4" strokeWidth={1.5} /> {busy === 'pdf' ? 'Generando…' : 'PDF'}
       </Button>
-      <Button variant="outline" size="sm" onClick={exportExcel}>
-        <FileSpreadsheet className="h-4 w-4" strokeWidth={1.5} /> Excel
+      <Button variant="outline" size="sm" onClick={exportExcel} disabled={busy !== null}>
+        <FileSpreadsheet className="h-4 w-4" strokeWidth={1.5} /> {busy === 'excel' ? 'Generando…' : 'Excel'}
       </Button>
     </div>
   )

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react'
 import { EmptyState } from '@/components/shared/page-header'
 
 export interface Column<T> {
@@ -71,6 +71,7 @@ export function DataTable<T extends { id?: string }>({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
               className="field-input pl-8"
             />
           </div>
@@ -87,6 +88,7 @@ export function DataTable<T extends { id?: string }>({
                 {columns.map((col) => (
                   <th
                     key={col.key}
+                    scope="col"
                     className={col.align === 'right' ? 'text-right' : undefined}
                     aria-sort={sort?.key === col.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
@@ -102,10 +104,19 @@ export function DataTable<T extends { id?: string }>({
                       }
                     >
                       {col.label}
+                      {sort?.key === col.key ? (
+                        sort.dir === 'asc' ? (
+                          <ArrowUp className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} aria-hidden="true" />
+                        ) : (
+                          <ArrowDown className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} aria-hidden="true" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="h-3 w-3 opacity-45" strokeWidth={1.5} aria-hidden="true" />
+                      )}
                     </button>
                   </th>
                 ))}
-                {actions && <th className="w-24 text-right">Acciones</th>}
+                {actions && <th scope="col" className="w-24 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody>

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Sprout } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { traducirErrorSupabase } from '@/lib/supabase/errors'
 import { Button } from '@/components/ui/button'
 import { Input, Field } from '@/components/ui/input'
 import { toast } from 'sonner'
@@ -38,7 +39,7 @@ export default function LoginPage() {
         setMode('login')
       }
     } catch (err: any) {
-      toast.error(err?.message ?? 'No se pudo iniciar sesión')
+      toast.error(traducirErrorSupabase(err, 'No se pudo iniciar sesión'))
     } finally {
       setLoading(false)
     }

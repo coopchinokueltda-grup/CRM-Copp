@@ -17,7 +17,7 @@ const config: Config = {
         ink: {
           DEFAULT: '#1c1914',
           secondary: '#5c574d',
-          muted: '#8a8478',
+          muted: '#666055',
         },
         line: {
           DEFAULT: 'rgba(28, 25, 20, 0.09)',
@@ -30,7 +30,7 @@ const config: Config = {
           ink: '#1f5c3d',
         },
         success: { DEFAULT: '#2f6b4f', soft: '#eaf1ec' },
-        warning: { DEFAULT: '#8a6d1f', soft: '#f6f1e3' },
+        warning: { DEFAULT: '#735714', soft: '#f6f1e3' },
         danger: { DEFAULT: '#9c3b2e', soft: '#f7ece9' },
       },
       fontFamily: {

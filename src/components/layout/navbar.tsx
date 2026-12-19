@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Menu, X, LogOut, Sprout } from 'lucide-react'
@@ -13,6 +13,20 @@ export function MobileNav({ nombre, rol }: { nombre: string; rol: string }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
+
+  useEffect(() => {
+    if (!open) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
 
   async function signOut() {
     const supabase = createClient()
@@ -34,8 +48,13 @@ export function MobileNav({ nombre, rol }: { nombre: string; rol: string }) {
       </header>
 
       {open && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-ink/30" onClick={() => setOpen(false)} />
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menú de navegación"
+        >
+          <div className="absolute inset-0 bg-ink/30" onClick={() => setOpen(false)} aria-hidden="true" />
           <div className="absolute inset-y-0 left-0 flex w-72 flex-col bg-paper shadow-xl">
             <div className="flex h-14 items-center justify-between border-b border-line px-4">
               <span className="text-sm font-semibold">CoopCRM</span>
@@ -79,7 +98,7 @@ export function MobileNav({ nombre, rol }: { nombre: string; rol: string }) {
             </nav>
             <div className="border-t border-line p-3">
               <p className="truncate px-2 text-sm font-medium">{nombre}</p>
-              <p className="mb-2 px-2 text-xs text-ink-muted">{rol}</p>
+              <p className="mb-2 px-2 text-xs capitalize text-ink-muted">{rol.replace(/_/g, ' ')}</p>
               <Button variant="outline" size="sm" className="w-full" onClick={signOut}>
                 <LogOut className="h-4 w-4" strokeWidth={1.5} /> Cerrar sesión
               </Button>

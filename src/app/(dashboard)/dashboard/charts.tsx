@@ -21,13 +21,13 @@ export function IngresosChart({ data }: { data: { mes: string; monto: number }[]
             dataKey="mes"
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 11, fill: '#8a8478' }}
+            tick={{ fontSize: 11, fill: '#666055' }}
             dy={6}
           />
           <YAxis
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 11, fill: '#8a8478' }}
+            tick={{ fontSize: 11, fill: '#666055' }}
             width={64}
             tickFormatter={(v) => (v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : `${(v / 1000).toFixed(0)}k`)}
           />

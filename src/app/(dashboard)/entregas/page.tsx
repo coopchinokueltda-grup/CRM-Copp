@@ -48,7 +48,7 @@ export default async function EntregasPage() {
     <div className="flex flex-col gap-6 animate-fade-rise">
       <PageHeader
         title="Entregas de insumos"
-        subtitle="Entrega de semillas, fertilizantes y otros insumos a los socios. Descuenta stock y, si es a crédito, genera el financiamiento y su pagaré."
+        subtitle="Registra salidas de depósito para socios. Las entregas a crédito generan el financiamiento y su pagaré."
         actions={
           <Link href="/entregas/nueva">
             <Button size="md">

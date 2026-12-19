@@ -1,4 +1,4 @@
-# CoopCRM — CRM unificado para cooperativas
+# CoopCRM: CRM unificado para cooperativas
 
 Aplicación **Next.js 15 (App Router)** con **Supabase (PostgreSQL + Auth)** que unifica en un solo producto las funcionalidades de los cuatro sistemas originales:
 
@@ -16,13 +16,13 @@ Aplicación **Next.js 15 (App Router)** con **Supabase (PostgreSQL + Auth)** que
 
 ## Variables de entorno
 
-Copiá `.env.example` a `.env.local` y completá:
+Copia `.env.example` a `.env.local` y completa:
 
 | Variable | Uso |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto Supabase |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_...`). Reemplaza a la antigua anon key y se usa en cliente, servidor y middleware |
-| `SUPABASE_SECRET_KEY` | Secret key (`sb_secret_...`). Solo servidor; reservada para tareas administrativas (reemplaza a la service role key) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_...`). Clave pública para cliente, servidor y middleware |
+| `SUPABASE_SECRET_KEY` | Secret key (`sb_secret_...`). Solo servidor; reservada para tareas administrativas |
 | `GEMINI_API_KEY` | API key de Google Gemini para el OCR |
 | `GEMINI_MODEL` | Opcional. Modelo de Gemini (por defecto `gemini-2.0-flash`) |
 | `NEXT_PUBLIC_APP_NAME` | Nombre visible de la aplicación (por defecto `CoopCRM`) |
@@ -41,6 +41,7 @@ Copiá `.env.example` a `.env.local` y completá:
    | 3 | `supabase/migrations/00003_rls.sql` | Row Level Security: acceso para usuarios autenticados |
    | 4 | `supabase/migrations/00004_triggers_inventario.sql` | Trigger de stock sobre movimientos de inventario e índices |
    | 5 | `supabase/migrations/00005_config_cuotas.sql` | Cuotas sociales/solidaridad y logo en `config` (baja de socios y constancia) |
+   | 6 | `supabase/migrations/00006_permisos_roles.sql` | Permisos explícitos (`GRANT`) para `authenticated`, `service_role` y trigger de registro en `profiles` |
 
    Con la CLI:
    ```bash
@@ -89,7 +90,7 @@ crm-unificado/
 ├─ supabase/migrations/       Migraciones SQL (esquema, funciones, RLS, triggers)
 ├─ src/
 │  ├─ app/
-│  │  ├─ (auth)/login, signup
+│  │  ├─ (auth)/login         Inicio de sesión y registro
 │  │  ├─ (dashboard)/         Páginas de todos los módulos
 │  │  └─ api/                 API REST (route handlers)
 │  ├─ components/             UI por módulo + primitivos y CrudManager
